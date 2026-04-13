@@ -5,12 +5,11 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_ALIGN_VERTICAL
 from datetime import datetime, timedelta
 
-def create_solar_noise_report(dates, freq, filename_flux, filename_pwr, filename_noise):
-    filename_flux = "results/plots/solar_flux.png"
+def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise):
     # Derive start and end dates from the input list
     start_date = min(dates)
     end_date = max(dates)
-    n_rows = len(dates)  # one header row + one data row per date
+    n_rows = len(dates) + 1  # one header row + one data row per date
 
     # Create a new document
     doc = Document()
@@ -50,9 +49,10 @@ def create_solar_noise_report(dates, freq, filename_flux, filename_pwr, filename
         # Date column gets the actual date from the input list
         table.rows[row_idx].cells[0].text = dates[row_idx - 1]
         # Other columns remain as placeholders (to be filled later)
-        table.rows[row_idx].cells[1].text = f"{{{{peak_power_dBm_row{row_idx}}}}}"
-        table.rows[row_idx].cells[2].text = f"{{{{time_period_row{row_idx}}}}}"
-        table.rows[row_idx].cells[3].text = f"{{{{f107_sfu_row{row_idx}}}}}"
+        table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"  # f"{{{{peak_power_dBm_row{row_idx}}}}}"
+        table.rows[row_idx].cells[2].text = f"{{{{time_period_row{row_idx-1}}}}}"
+        table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
+
 
     # ------------------- Daily Mean section with image -------------------
     doc.add_page_break()
@@ -70,15 +70,17 @@ def create_solar_noise_report(dates, freq, filename_flux, filename_pwr, filename
     caption2 = doc.add_paragraph(f"Figure 2 - Mean power values at {freq/1e6} MHz GHz with 100 MHz frequency span. Recorded every minute.")
     caption2.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
+    doc.add_page_break()
     doc.add_picture(filename_noise, width=Inches(4.83))
     caption3 = doc.add_paragraph(f"Figure 3 - Maximum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Variation with frequency (heading only) -------------------
-    doc.add_page_break()
     doc.add_heading("Variation with frequency", level=2)
 
     # ------------------- Footnote text at the end -------------------
+    # report missing dates
+    formatted_dates = [d.strftime('%d/%m/%y') for d in sorted(set(missing_dates))]
     footnote = doc.add_paragraph()
     footnote.add_run("[^1]: 8/3/26-14/3/26 values are missing as the system was unavailable for use during this period")
     footnote.paragraph_format.left_indent = Inches(0.5)
