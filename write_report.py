@@ -72,7 +72,7 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_ca
 
     doc.add_page_break()
     doc.add_picture(filename_noise, width=Inches(4.83))
-    caption3 = doc.add_paragraph(f"Figure 3 - Maximum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
+    caption3 = doc.add_paragraph(f"Figure 3 - Maximum/Minimum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Variation with frequency (heading only) -------------------
@@ -80,9 +80,9 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_ca
 
     # ------------------- Footnote text at the end -------------------
     # report missing dates
-    formatted_dates = [d.strftime('%d/%m/%y') for d in sorted(set(missing_dates))]
+    #formatted_dates = [d.strftime('%d/%m/%y') for d in sorted(set(missing_dates))]
     footnote = doc.add_paragraph()
-    footnote.add_run("[^1]: 8/3/26-14/3/26 values are missing as the system was unavailable for use during this period")
+    footnote.add_run("[^1]: To Be Completed")
     footnote.paragraph_format.left_indent = Inches(0.5)
     footnote.runs[0].font.size = Pt(9)
 

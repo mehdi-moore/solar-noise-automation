@@ -11,8 +11,8 @@ import solar_flux_public_report as solar_flux_public_report
 
 plot_flg = True
 node = "physics"
-start_date = '2026-03-23'
-end_date = '2026-03-29'
+start_date = '2026-03-21'
+end_date = '2026-03-27'
 target_freq = 2.8e9
 
 if node.lower()=="physics":
@@ -112,16 +112,15 @@ if plot_flg:
     ax1.tick_params(axis='y', labelcolor='tab:orange')
 
 
-    ax2 = ax1.twinx()
-    ax2.plot(dates, solar_flux_values_canada_18oclock, color='tab:green')
-    ax2.set_ylabel('Observed Flux (SFU) at 18:00', color='tab:green')
-    ax2.tick_params(axis='y', labelcolor='tab:green')
 
-    plt.setp(ax1.get_xticklabels(), rotation=45)
-    plt.autoscale(enable=True, axis='y')
-    plt.title('Power vs Observed Flux')
-    plt.xlim(0, len(mean_pwr_perday)-1)
+
+
+    dates_expanded = [d for d in dates for _ in range(3)]
+    ax2 = ax1.twinx()
+    ax2.plot(dates_expanded, solar_flux_values_canada_18oclock, 
+            color='tab:green', marker='o', linestyle='none')
+    ax2.set_ylabel('Observed Flux (SFU)', color='tab:green')
+    ax2.tick_params(axis='y', labelcolor='tab:green')
     plt.savefig(filename_solar_flux, dpi=300, bbox_inches='tight')
-    #plt.show()
 
 write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise)

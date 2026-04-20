@@ -27,7 +27,8 @@ def get_canada_values(days_list):
         matches = [row for row in data if row[0] == target_date]
         matches = sorted(matches, key=lambda x: x[1])
 
-        observed_flux_values.append(float(matches[0][4]))
+        observed_flux_values.extend(float(row[4]) for row in matches)
+        #observed_flux_values.append(float(matches[0][4]))
 
     print(observed_flux_values)
 
