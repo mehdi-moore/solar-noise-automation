@@ -11,7 +11,7 @@ from docx.shared import Pt
 
 
 
-def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise):
+def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise):
     # Derive start and end dates from the input list
     start_date = min(dates)
     end_date = max(dates)
@@ -82,8 +82,9 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_ca
         # Date column gets the actual date from the input list
         table.rows[row_idx].cells[0].text = dates[row_idx - 1]
         # Other columns remain as placeholders (to be filled later)
-        table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"  # f"{{{{peak_power_dBm_row{row_idx}}}}}"
-        table.rows[row_idx].cells[2].text = f"{{{{time_period_row{row_idx-1}}}}}"
+        table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"  
+        #table.rows[row_idx].cells[2].text = f"{peak_pwr_perday_times[row_idx-1]}"
+        table.rows[row_idx].cells[2].text = f"{datetime.strptime(peak_pwr_perday_times[row_idx-1], '%d %b %Y, %H:%M:%S').strftime('%H:%M')}"
         table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
 
 
@@ -99,25 +100,25 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_ca
     doc.add_page_break()
     doc.add_heading("One minute means", level=2)
 
-    doc.add_picture(filename_pwr, width=Inches(5.43))
+    doc.add_picture(filename_pwr, width=Inches(7))
     caption2 = doc.add_paragraph(f"Figure 2 - Mean power values at {freq/1e6} MHz GHz with 100 MHz frequency span. Recorded every minute.")
     caption2.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc.add_page_break()
-    doc.add_picture(filename_noise, width=Inches(4.83))
+    doc.add_picture(filename_noise, width=Inches(7))
     caption3 = doc.add_paragraph(f"Figure 3 - Maximum/Minimum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Variation with frequency (heading only) -------------------
-    doc.add_heading("Variation with frequency", level=2)
+    #doc.add_heading("Variation with frequency", level=2)
 
     # ------------------- Footnote text at the end -------------------
     # report missing dates
     #formatted_dates = [d.strftime('%d/%m/%y') for d in sorted(set(missing_dates))]
-    footnote = doc.add_paragraph()
-    footnote.add_run("[^1]: To Be Completed")
-    footnote.paragraph_format.left_indent = Inches(0.5)
-    footnote.runs[0].font.size = Pt(9)
+    #footnote = doc.add_paragraph()
+    #footnote.add_run("[^1]: To Be Completed")
+    #footnote.paragraph_format.left_indent = Inches(0.5)
+    #footnote.runs[0].font.size = Pt(9)
 
     # ------------------- Save to "results" folder -------------------
     report_name = f"solar_noise_{start_date}_{end_date}.docx"

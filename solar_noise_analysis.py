@@ -29,6 +29,7 @@ idx_target_frq = None
 pwr_dbm = []
 mean_pwr_perday = []
 peak_pwr_perday = []
+peak_pwr_perday_times = []
 mean_pwr_perday_17h = []
 mean_pwr_perday_20h = []
 mean_pwr_perday_23h = []
@@ -38,6 +39,7 @@ min_noise_floor=[]
 missing_dates = []
 for date in  dates:
     pwr_dbm_day = []
+    pwr_dbm_day_times = []
     peak_pwr_day = []
     pwr_dbm_day_17h = []  # initialise alongside pwr_dbm_day = []
     pwr_dbm_day_20h = []
@@ -53,6 +55,7 @@ for date in  dates:
         time_labels.extend((datetime.strptime(date, '%Y-%m-%d') + timedelta(minutes=i)).strftime('%d %B %Y, %H:%M:%S') for i in range(1440))
         mean_pwr_perday.append(float('nan'))
         peak_pwr_perday.append(float('nan'))
+        peak_pwr_perday_times.append(None)
     else:
         with open(json_name, 'r') as f:
             data = reversed(json.load(f))
@@ -66,6 +69,7 @@ for date in  dates:
                 #print(f"Index for {target_freq} Hz found at: {idx_target_frq}")
                 
                 pwr_dbm_day.append(item['values'][idx_target_frq])
+                pwr_dbm_day_times.append(item['_repr'].removesuffix(' UTC'))
                 pwr_dbm.append(item['values'][idx_target_frq])
                 max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
                 min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
@@ -79,7 +83,9 @@ for date in  dates:
                 if dt.hour == 23:
                     pwr_dbm_day_23h.append(item['values'][idx_target_frq])
             mean_pwr_perday.append(np.mean(pwr_dbm_day))
-            peak_pwr_perday.append(np.max(pwr_dbm_day))
+            peak_idx = np.argmax(pwr_dbm_day)
+            peak_pwr_perday.append(pwr_dbm_day[peak_idx])
+            peak_pwr_perday_times.append(pwr_dbm_day_times[peak_idx])
             mean_pwr_perday_17h.append(np.mean(pwr_dbm_day_17h))
             mean_pwr_perday_20h.append(np.mean(pwr_dbm_day_20h))
             mean_pwr_perday_23h.append(np.mean(pwr_dbm_day_23h))
@@ -93,7 +99,7 @@ if plot_flg:
     
     # plot power levels
     plt.figure(figsize=(12, 8))
-    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=45)
+    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=90)
     plt.title(f"Power Levels at {target_freq/1e6} MHz")
     plt.ylabel("Power (dBm)")
     plt.grid(True, linestyle='--', alpha=0.7)
@@ -105,7 +111,7 @@ if plot_flg:
     # plot noise floors
     filename_noise = f"results/plots/noise_floors_{base_plot_name}"
     plt.figure(figsize=(12, 8))
-    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=45)
+    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=)
 
     plt.title(f"Noise Floors at {target_freq/1e6} MHz")
     plt.ylabel("Noise Floor (dBm)")
@@ -119,7 +125,7 @@ if plot_flg:
 
     # Save the figure (before show)
     plt.savefig(filename_noise, dpi=300, bbox_inches='tight')
-    #plt.show()
+    plt.show()
 
 
 
@@ -148,10 +154,10 @@ if plot_flg:
     plt.setp(ax1.get_xticklabels(), rotation=45, ha='right')
 
     ax2 = ax1.twinx()
-    ax2.plot(x_combined, y_flux, color='tab:green', marker='o', linestyle='None')
+    ax2.plot(x_combined, y_flux, color='tab:green', marker='o', linestyle='-')
     ax2.set_ylabel('Observed Flux (SFU)', color='tab:green')
     ax2.tick_params(axis='y', labelcolor='tab:green')
     fig.tight_layout()
     plt.savefig(filename_solar_flux, dpi=300, bbox_inches='tight')
 
-write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise)
+write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise)
