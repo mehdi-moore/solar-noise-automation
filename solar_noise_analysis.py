@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 from datetime import datetime, timedelta
 import write_report as write_report
 import solar_flux_public_report as solar_flux_public_report
@@ -28,6 +29,9 @@ idx_target_frq = None
 pwr_dbm = []
 mean_pwr_perday = []
 peak_pwr_perday = []
+mean_pwr_perday_17h = []
+mean_pwr_perday_20h = []
+mean_pwr_perday_23h = []
 time_labels = []
 max_noise_floor=[]
 min_noise_floor=[]
@@ -35,6 +39,9 @@ missing_dates = []
 for date in  dates:
     pwr_dbm_day = []
     peak_pwr_day = []
+    pwr_dbm_day_17h = []  # initialise alongside pwr_dbm_day = []
+    pwr_dbm_day_20h = []
+    pwr_dbm_day_23h = []
     json_name = data_dir+"/"+date+"/"+"sweep-data.json"
 
     if not os.path.exists(json_name):
@@ -63,8 +70,20 @@ for date in  dates:
                 max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
                 min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
                 time_labels.append(item['_repr'].removesuffix(' UTC'))
+
+                dt = datetime.strptime(item['_repr'].removesuffix(' UTC'), '%d %b %Y, %H:%M:%S')
+                if dt.hour == 17:
+                    pwr_dbm_day_17h.append(item['values'][idx_target_frq])
+                if dt.hour == 20:
+                    pwr_dbm_day_20h.append(item['values'][idx_target_frq])
+                if dt.hour == 23:
+                    pwr_dbm_day_23h.append(item['values'][idx_target_frq])
             mean_pwr_perday.append(np.mean(pwr_dbm_day))
             peak_pwr_perday.append(np.max(pwr_dbm_day))
+            mean_pwr_perday_17h.append(np.mean(pwr_dbm_day_17h))
+            mean_pwr_perday_20h.append(np.mean(pwr_dbm_day_20h))
+            mean_pwr_perday_23h.append(np.mean(pwr_dbm_day_23h))
+
 solar_flux_values_canada_18oclock = solar_flux_public_report.get_canada_values(dates)
 
 if plot_flg:
@@ -103,24 +122,36 @@ if plot_flg:
     #plt.show()
 
 
-    # mean solar flux -comparison(JOINER vs Canada Observatory)
+
+    # mean solar flux - comparison (JOINER vs Canada Observatory)
     filename_solar_flux = f"results/plots/solar_flux_{base_plot_name}"
     fig, ax1 = plt.subplots(figsize=(12, 8))
-    ax1.plot(dates, mean_pwr_perday, color='tab:orange')
-    ax1.set_xlabel('Days')
+
+    # Build datetime x-axis so overnight gaps are proportionally wider
+    x_combined = [
+        datetime.strptime(f"{d} {h}:00", "%Y-%m-%d %H:%M")
+        for d in dates
+        for h in (17, 20, 23)
+    ]
+    y_combined = [val for trio in zip(mean_pwr_perday_17h, mean_pwr_perday_20h, mean_pwr_perday_23h) for val in trio]
+    y_flux     = [val for trio in zip(*[iter(solar_flux_values_canada_18oclock)]*3) for val in trio]  # same shape
+
+    ax1.plot(x_combined, y_combined, color='tab:orange', marker='o')
+    ax1.set_xlabel('Date')
     ax1.set_ylabel('Power (dBm)', color='tab:orange')
     ax1.tick_params(axis='y', labelcolor='tab:orange')
 
+    # Format x-axis: one label per day, rotated
+    ax1.xaxis.set_major_locator(mdates.DayLocator())
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d'))
+    ax1.xaxis.set_minor_locator(mdates.HourLocator(byhour=[17, 20, 23]))
+    plt.setp(ax1.get_xticklabels(), rotation=45, ha='right')
 
-
-
-
-    dates_expanded = [d for d in dates for _ in range(3)]
     ax2 = ax1.twinx()
-    ax2.plot(dates_expanded, solar_flux_values_canada_18oclock, 
-            color='tab:green', marker='o', linestyle='none')
+    ax2.plot(x_combined, y_flux, color='tab:green', marker='o', linestyle='None')
     ax2.set_ylabel('Observed Flux (SFU)', color='tab:green')
     ax2.tick_params(axis='y', labelcolor='tab:green')
+    fig.tight_layout()
     plt.savefig(filename_solar_flux, dpi=300, bbox_inches='tight')
 
 write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise)

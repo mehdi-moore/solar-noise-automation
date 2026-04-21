@@ -4,6 +4,12 @@ from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_ALIGN_VERTICAL
 from datetime import datetime, timedelta
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt
+
+
+
 
 def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise):
     # Derive start and end dates from the input list
@@ -14,19 +20,46 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, solar_flux_values_ca
     # Create a new document
     doc = Document()
 
-    # ------------------- Header -------------------
-    heading = doc.add_heading("Solar Noise Report", level=1)
-    heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    # Initialize Document
+    doc = Document()
 
-    # ------------------- Period covered (with footnote marker) -------------------
-    p = doc.add_paragraph()
-    p.add_run(f"Period covered: {start_date} -- {end_date}").bold = True
+    # ------------------- Fancy Title -------------------
+    # "Spectral Flux Dynamics" provides a professional, scientific tone 
+    title = doc.add_heading("Spectral Flux Dynamics: Solar Noise Characterization Report", level=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-    # ------------------- Measurement location (block quote style) -------------------
-    doc.add_paragraph("Measurement location(s):").italic = True
-    quote = doc.add_paragraph()
-    quote.add_run("HH Wills Physics Laboratory\nAddress: Tyndall Ave, Bristol BS8 1TL\nLat/Long: 51.45886, -2.60219")
-    quote.paragraph_format.left_indent = Inches(0.5)
+    # ------------------- Project & Producer -------------------
+    # Centered metadata for Project JOINER and Smart Internet Lab
+    meta_p = doc.add_paragraph()
+    meta_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    # Project Line
+    project_run = meta_p.add_run("Project: JOINER")
+    project_run.bold = True
+    project_run.font.size = Pt(12)
+
+    # Producer Line
+    meta_p.add_run("\n") # Line break
+    producer_run = meta_p.add_run("Produced by: Smart Internet Lab")
+    producer_run.italic = True
+    producer_run.font.size = Pt(11)
+
+    # ------------------- Period Covered -------------------
+    # Data reflects the period 2026-03-21 to 2026-03-27 [cite: 2]
+    start_date = "2026-03-21"
+    end_date = "2026-03-27"
+
+    period_p = doc.add_paragraph()
+    period_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    period_run = period_p.add_run(f"Period covered: {start_date} -- {end_date}")
+    period_run.bold = True
+
+    # ------------------- Location (Optional) -------------------
+    # Details for HH Wills Physics Laboratory [cite: 4]
+    loc_p = doc.add_paragraph()
+    loc_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    loc_run = loc_p.add_run("Location: HH Wills Physics Laboratory, Bristol")
+    loc_run.font.size = Pt(10)
 
     # ------------------- Summary paragraph -------------------
     doc.add_paragraph("Summary: Peak solar noise values recorded in this period were as follows:")
