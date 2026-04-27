@@ -46,8 +46,8 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
 
     # ------------------- Period Covered -------------------
     # Data reflects the period 2026-03-21 to 2026-03-27 [cite: 2]
-    start_date = "2026-03-21"
-    end_date = "2026-03-27"
+    start_date = "2026-03-03"
+    end_date = "2026-03-11"
 
     period_p = doc.add_paragraph()
     period_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -84,7 +84,8 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
         # Other columns remain as placeholders (to be filled later)
         table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"  
         #table.rows[row_idx].cells[2].text = f"{peak_pwr_perday_times[row_idx-1]}"
-        table.rows[row_idx].cells[2].text = f"{datetime.strptime(peak_pwr_perday_times[row_idx-1], '%d %b %Y, %H:%M:%S').strftime('%H:%M')}"
+        #table.rows[row_idx].cells[2].text = f"{datetime.strptime(peak_pwr_perday_times[row_idx-1], '%d %b %Y, %H:%M:%S').strftime('%H:%M')}"
+        table.rows[row_idx].cells[2].text = f"{datetime.fromisoformat(peak_pwr_perday_times[row_idx-1]).strftime('%H:%M')}"
         table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
 
 

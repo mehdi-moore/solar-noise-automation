@@ -12,12 +12,12 @@ import solar_flux_public_report as solar_flux_public_report
 
 plot_flg = True
 node = "physics"
-start_date = '2026-03-21'
-end_date = '2026-03-27'
+start_date = '2026-03-03'
+end_date = '2026-03-11'
 target_freq = 2.8e9
 
 if node.lower()=="physics":
-    data_dir = "data/Joiner-Physics-Building-Bristol"
+    data_dir = "data2" #"data/Joiner-Physics-Building-Bristol"
 
 start = datetime.strptime(start_date, '%Y-%m-%d')
 end = datetime.strptime(end_date, '%Y-%m-%d')
@@ -44,6 +44,7 @@ for date in  dates:
     pwr_dbm_day_17h = []  # initialise alongside pwr_dbm_day = []
     pwr_dbm_day_20h = []
     pwr_dbm_day_23h = []
+    #json_name = data_dir+"/"+date+"/"+"sweep-data.json"
     json_name = data_dir+"/"+date+"/"+"sweep-data.json"
 
     if not os.path.exists(json_name):
@@ -56,39 +57,62 @@ for date in  dates:
         mean_pwr_perday.append(float('nan'))
         peak_pwr_perday.append(float('nan'))
         peak_pwr_perday_times.append(None)
+        pwr_dbm_day_17h.append('nan')
+        pwr_dbm_day_20h.append('nan')
+        pwr_dbm_day_23h.append('nan')
     else:
-        with open(json_name, 'r') as f:
-            data = reversed(json.load(f))
-            for item in data:
-                #if idx_target_frq is None: # find idx_target_frq just once
-                start_freq = item['start_frequency_requested']
-                end_freq = item['end_frequency_requested']
-                n_freq_bins = len(item['values'])
-                freq_list = np.linspace(start_freq, end_freq, n_freq_bins) # Create the frequency scale and find the closest index
-                idx_target_frq = np.argmin(np.abs(freq_list - target_freq))
-                #print(f"Index for {target_freq} Hz found at: {idx_target_frq}")
-                
-                pwr_dbm_day.append(item['values'][idx_target_frq])
-                pwr_dbm_day_times.append(item['_repr'].removesuffix(' UTC'))
-                pwr_dbm.append(item['values'][idx_target_frq])
-                max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
-                min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
-                time_labels.append(item['_repr'].removesuffix(' UTC'))
+        #with open(json_name, 'r') as f:
+            #data = reversed(json.load(f))
 
-                dt = datetime.strptime(item['_repr'].removesuffix(' UTC'), '%d %b %Y, %H:%M:%S')
-                if dt.hour == 17:
-                    pwr_dbm_day_17h.append(item['values'][idx_target_frq])
-                if dt.hour == 20:
-                    pwr_dbm_day_20h.append(item['values'][idx_target_frq])
-                if dt.hour == 23:
-                    pwr_dbm_day_23h.append(item['values'][idx_target_frq])
-            mean_pwr_perday.append(np.mean(pwr_dbm_day))
-            peak_idx = np.argmax(pwr_dbm_day)
-            peak_pwr_perday.append(pwr_dbm_day[peak_idx])
-            peak_pwr_perday_times.append(pwr_dbm_day_times[peak_idx])
-            mean_pwr_perday_17h.append(np.mean(pwr_dbm_day_17h))
-            mean_pwr_perday_20h.append(np.mean(pwr_dbm_day_20h))
-            mean_pwr_perday_23h.append(np.mean(pwr_dbm_day_23h))
+        with open(json_name, 'r') as f:
+            content = f.read()
+        #data = list(reversed([json.loads(line) for line in content.splitlines() if line.strip()]))
+        data = list([json.loads(line) for line in content.splitlines() if line.strip()])
+
+        prev_minute = 0
+        for item in data:
+            #if idx_target_frq is None: # find idx_target_frq just once
+            ts = item['timestamp']
+            dt = datetime.fromisoformat(ts)
+            current_minute = (dt.hour, dt.minute)
+            if current_minute == prev_minute:
+                continue
+            prev_minute = current_minute
+            
+            formatted = dt.strftime('%Y-%m-%d %H:%M:%S.%f')  # matches old '_repr' without ' UTC' suffix
+            
+            
+            
+            
+            
+            start_freq = item['start_frequency_requested']
+            end_freq = item['end_frequency_requested']
+            n_freq_bins = len(item['values'])
+            freq_list = np.linspace(start_freq, end_freq, n_freq_bins) # Create the frequency scale and find the closest index
+            idx_target_frq = np.argmin(np.abs(freq_list - target_freq))
+            #print(f"Index for {target_freq} Hz found at: {idx_target_frq}")
+            
+            pwr_dbm_day.append(item['values'][idx_target_frq])
+            pwr_dbm_day_times.append(formatted)
+            pwr_dbm.append(item['values'][idx_target_frq])
+            max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
+            min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
+            time_labels.append(formatted)
+
+            dt = datetime.fromisoformat(item['timestamp'])
+            if dt.hour == 17:
+                pwr_dbm_day_17h.append(item['values'][idx_target_frq])
+            if dt.hour == 20:
+                pwr_dbm_day_20h.append(item['values'][idx_target_frq])
+            if dt.hour == 23:
+                pwr_dbm_day_23h.append(item['values'][idx_target_frq])
+        mean_pwr_perday.append(np.mean(pwr_dbm_day))
+        peak_idx = np.argmax(pwr_dbm_day)
+        peak_pwr_perday.append(pwr_dbm_day[peak_idx])
+        peak_pwr_perday_times.append(pwr_dbm_day_times[peak_idx])
+        mean_pwr_perday_17h.append(np.mean(pwr_dbm_day_17h))
+        mean_pwr_perday_20h.append(np.mean(pwr_dbm_day_20h))
+        mean_pwr_perday_23h.append(np.mean(pwr_dbm_day_23h))
 
 solar_flux_values_canada_18oclock = solar_flux_public_report.get_canada_values(dates)
 
@@ -111,7 +135,7 @@ if plot_flg:
     # plot noise floors
     filename_noise = f"results/plots/noise_floors_{base_plot_name}"
     plt.figure(figsize=(12, 8))
-    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=)
+    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=90)
 
     plt.title(f"Noise Floors at {target_freq/1e6} MHz")
     plt.ylabel("Noise Floor (dBm)")
