@@ -12,8 +12,8 @@ import solar_flux_public_report as solar_flux_public_report
 
 plot_flg = True
 node = "physics"
-start_date = '2026-03-03'
-end_date = '2026-03-11'
+start_date = '2026-03-16'
+end_date = '2026-03-19'
 target_freq = 2.8e9
 
 if node.lower()=="physics":
@@ -44,9 +44,8 @@ for date in  dates:
     pwr_dbm_day_17h = []  # initialise alongside pwr_dbm_day = []
     pwr_dbm_day_20h = []
     pwr_dbm_day_23h = []
-    #json_name = data_dir+"/"+date+"/"+"sweep-data.json"
     json_name = data_dir+"/"+date+"/"+"sweep-data.json"
-
+    
     if not os.path.exists(json_name):
         missing_dates.append(date)
         pwr_dbm_day.extend([float('nan')] * 1440)
@@ -60,46 +59,37 @@ for date in  dates:
         pwr_dbm_day_17h.append('nan')
         pwr_dbm_day_20h.append('nan')
         pwr_dbm_day_23h.append('nan')
+        mean_pwr_perday_17h.append(float('nan'))
+        mean_pwr_perday_20h.append(float('nan'))
+        mean_pwr_perday_23h.append(float('nan'))
     else:
-        #with open(json_name, 'r') as f:
-            #data = reversed(json.load(f))
-
         with open(json_name, 'r') as f:
             content = f.read()
-        #data = list(reversed([json.loads(line) for line in content.splitlines() if line.strip()]))
         data = list([json.loads(line) for line in content.splitlines() if line.strip()])
 
         prev_minute = 0
         for item in data:
-            #if idx_target_frq is None: # find idx_target_frq just once
             ts = item['timestamp']
             dt = datetime.fromisoformat(ts)
             current_minute = (dt.hour, dt.minute)
-            if current_minute == prev_minute:
+            if current_minute == prev_minute:  #process one capture per min (if there is more than one capture per min)
                 continue
             prev_minute = current_minute
-            
-            formatted = dt.strftime('%Y-%m-%d %H:%M:%S.%f')  # matches old '_repr' without ' UTC' suffix
-            
-            
-            
-            
-            
-            start_freq = item['start_frequency_requested']
-            end_freq = item['end_frequency_requested']
+            formatted_dt = dt.strftime('%Y-%m-%d %H:%M:%S.%f')  # matches old '_repr' without ' UTC' suffix
+            start_freq = item['start_frequency']
+            end_freq = item['end_frequency']
             n_freq_bins = len(item['values'])
             freq_list = np.linspace(start_freq, end_freq, n_freq_bins) # Create the frequency scale and find the closest index
             idx_target_frq = np.argmin(np.abs(freq_list - target_freq))
-            #print(f"Index for {target_freq} Hz found at: {idx_target_frq}")
             
             pwr_dbm_day.append(item['values'][idx_target_frq])
-            pwr_dbm_day_times.append(formatted)
+            pwr_dbm_day_times.append(formatted_dt)
             pwr_dbm.append(item['values'][idx_target_frq])
             max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
             min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
-            time_labels.append(formatted)
+            time_labels.append(formatted_dt)
 
-            dt = datetime.fromisoformat(item['timestamp'])
+
             if dt.hour == 17:
                 pwr_dbm_day_17h.append(item['values'][idx_target_frq])
             if dt.hour == 20:
@@ -158,11 +148,12 @@ if plot_flg:
     fig, ax1 = plt.subplots(figsize=(12, 8))
 
     # Build datetime x-axis so overnight gaps are proportionally wider
-    x_combined = [
-        datetime.strptime(f"{d} {h}:00", "%Y-%m-%d %H:%M")
-        for d in dates
-        for h in (17, 20, 23)
-    ]
+    hours = [17, 20, 23]
+    x_combined = []
+    for date in dates:
+        for hour in hours:
+            x_combined.append(datetime.strptime(f"{date} {hour}:00", "%Y-%m-%d %H:%M") )
+
     y_combined = [val for trio in zip(mean_pwr_perday_17h, mean_pwr_perday_20h, mean_pwr_perday_23h) for val in trio]
     y_flux     = [val for trio in zip(*[iter(solar_flux_values_canada_18oclock)]*3) for val in trio]  # same shape
 
