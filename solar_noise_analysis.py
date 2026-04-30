@@ -12,8 +12,8 @@ import solar_flux_public_report as solar_flux_public_report
 
 plot_flg = True
 node = "physics"
-start_date = '2026-03-16'
-end_date = '2026-03-19'
+start_date = '2026-03-23'
+end_date = '2026-03-29'
 target_freq = 2.8e9
 
 if node.lower()=="physics":
@@ -37,7 +37,12 @@ time_labels = []
 max_noise_floor=[]
 min_noise_floor=[]
 missing_dates = []
+peak_noise_pwr_period = -10000000
+mobile_band_sweep = []
+mobile_band_freq  = []
+mobile_band_dt    = []
 for date in  dates:
+    print(datetime.strptime(date, '%Y-%m-%d'))
     pwr_dbm_day = []
     pwr_dbm_day_times = []
     peak_pwr_day = []
@@ -81,14 +86,19 @@ for date in  dates:
             n_freq_bins = len(item['values'])
             freq_list = np.linspace(start_freq, end_freq, n_freq_bins) # Create the frequency scale and find the closest index
             idx_target_frq = np.argmin(np.abs(freq_list - target_freq))
-            
             pwr_dbm_day.append(item['values'][idx_target_frq])
             pwr_dbm_day_times.append(formatted_dt)
             pwr_dbm.append(item['values'][idx_target_frq])
             max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
             min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
             time_labels.append(formatted_dt)
-
+            if max_noise_floor[-1] > peak_noise_pwr_period:
+                peak_noise_pwr_period = max_noise_floor[-1]
+                idx_10MHz   = np.argmin(np.abs(freq_list - 10e6))
+                idx_2900MHz = np.argmin(np.abs(freq_list - 2.9e9))
+                mobile_band_sweep = item['max_noise_floor'][idx_10MHz:idx_2900MHz]
+                mobile_band_freq  = freq_list[idx_10MHz:idx_2900MHz]
+                mobile_band_dt    = dt
 
             if dt.hour == 17:
                 pwr_dbm_day_17h.append(item['values'][idx_target_frq])
@@ -109,37 +119,50 @@ solar_flux_values_canada_18oclock = solar_flux_public_report.get_canada_values(d
 if plot_flg:
     base_plot_name = f"{start_date}_{end_date}_freq{target_freq/1e6:.2f}MHz.png"
     os.makedirs('results/plots', exist_ok=True)
-    filename_pwr = f"results/plots/power_levels_{base_plot_name}"
-    
+
     # plot power levels
+
+    # plot power levels
+    filename_pwr = f"results/plots/power_levels_{base_plot_name}"
     plt.figure(figsize=(12, 8))
-    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=90)
+    x = list(range(len(time_labels)))
+    plt.plot(x, pwr_dbm, color='blue', linewidth=1)
+    plt.xticks(
+        range(0, len(x), 200),
+        [time_labels[i] for i in range(0, len(x), 200)],
+        rotation=90
+    )
     plt.title(f"Power Levels at {target_freq/1e6} MHz")
     plt.ylabel("Power (dBm)")
     plt.grid(True, linestyle='--', alpha=0.7)
-    plt.plot(time_labels, pwr_dbm, color='blue', linewidth=1)
-    plt.xlim(0, len(pwr_dbm)-1)
+    plt.xlim(0, len(pwr_dbm) - 1)
     plt.savefig(filename_pwr, dpi=300, bbox_inches='tight')  # adjust dpi/bbox as needed
     #plt.show()
 
     # plot noise floors
     filename_noise = f"results/plots/noise_floors_{base_plot_name}"
     plt.figure(figsize=(12, 8))
-    plt.xticks(range(0, len(time_labels), 200), time_labels[::200], rotation=90)
+
+    x = list(range(len(time_labels)))
+
+    plt.plot(x, max_noise_floor, color='red', linestyle='-', linewidth=1.5, label='Max Noise Floor')
+    plt.plot(x, min_noise_floor, color='green', linestyle='--', linewidth=1.5, label='Min Noise Floor')
+
+    plt.xticks(
+        range(0, len(x), 200),
+        [time_labels[i] for i in range(0, len(x), 200)],
+        rotation=90
+    )
 
     plt.title(f"Noise Floors at {target_freq/1e6} MHz")
     plt.ylabel("Noise Floor (dBm)")
     plt.xlabel("Time")
     plt.grid(True, linestyle='--', alpha=0.7)
 
-    plt.plot(time_labels, max_noise_floor, color='red', linestyle='-', linewidth=1.5, label='Max Noise Floor')
-    plt.plot(time_labels, min_noise_floor, color='green', linestyle='--', linewidth=1.5, label='Min Noise Floor')
-    plt.xlim(0, len(min_noise_floor)-1)
+    plt.xlim(0, len(min_noise_floor) - 1)
     plt.legend()
 
-    # Save the figure (before show)
     plt.savefig(filename_noise, dpi=300, bbox_inches='tight')
-    plt.show()
 
 
 
@@ -175,4 +198,15 @@ if plot_flg:
     fig.tight_layout()
     plt.savefig(filename_solar_flux, dpi=300, bbox_inches='tight')
 
-write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise)
+    # plot mobile band
+    filename_mobile_band = f"results/plots/mobile_and_{base_plot_name}"
+    plt.figure(figsize=(12, 8))
+    plt.title(f"UK Mobile Spectrum Allocation (10MHz - 2.85GHz)")
+    plt.ylabel("Power (dBm)")
+    plt.grid(True, linestyle='--', alpha=0.7)
+    plt.plot(mobile_band_freq, mobile_band_sweep, color='blue', linewidth=1)
+    plt.tight_layout()
+    plt.savefig(filename_mobile_band, dpi=300, bbox_inches='tight')  # adjust dpi/bbox as needed
+    #plt.show()
+
+write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise, filename_mobile_band, mobile_band_dt)

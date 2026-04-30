@@ -11,7 +11,7 @@ from docx.shared import Pt
 
 
 
-def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise):
+def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise, filename_mobile_band, mobile_band_dt):
     # Derive start and end dates from the input list
     start_date = min(dates)
     end_date = max(dates)
@@ -44,10 +44,6 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
     producer_run.italic = True
     producer_run.font.size = Pt(11)
 
-    # ------------------- Period Covered -------------------
-    # Data reflects the period 2026-03-21 to 2026-03-27 [cite: 2]
-    start_date = "2026-03-03"
-    end_date = "2026-03-11"
 
     period_p = doc.add_paragraph()
     period_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -79,13 +75,13 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
 
     # Fill data rows with actual dates and placeholders for other columns
     for row_idx in range(1, n_rows):
-        # Date column gets the actual date from the input list
         table.rows[row_idx].cells[0].text = dates[row_idx - 1]
-        # Other columns remain as placeholders (to be filled later)
-        table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"  
-        #table.rows[row_idx].cells[2].text = f"{peak_pwr_perday_times[row_idx-1]}"
-        #table.rows[row_idx].cells[2].text = f"{datetime.strptime(peak_pwr_perday_times[row_idx-1], '%d %b %Y, %H:%M:%S').strftime('%H:%M')}"
-        table.rows[row_idx].cells[2].text = f"{datetime.fromisoformat(peak_pwr_perday_times[row_idx-1]).strftime('%H:%M')}"
+        table.rows[row_idx].cells[1].text = f"{peak_pwr_perday[row_idx-1]} dBm"
+        if peak_pwr_perday_times[row_idx-1] is None:
+            table.rows[row_idx].cells[2].text = f"data not available"
+        else:
+            table.rows[row_idx].cells[2].text = f"{datetime.fromisoformat(peak_pwr_perday_times[row_idx-1]).strftime('%H:%M')}"
+        
         table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
 
 
@@ -111,15 +107,12 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Variation with frequency (heading only) -------------------
-    #doc.add_heading("Variation with frequency", level=2)
-
-    # ------------------- Footnote text at the end -------------------
-    # report missing dates
-    #formatted_dates = [d.strftime('%d/%m/%y') for d in sorted(set(missing_dates))]
-    #footnote = doc.add_paragraph()
-    #footnote.add_run("[^1]: To Be Completed")
-    #footnote.paragraph_format.left_indent = Inches(0.5)
-    #footnote.runs[0].font.size = Pt(9)
+    doc.add_page_break()
+    doc.add_heading("Variation with frequency", level=2)
+    doc.add_picture(filename_mobile_band, width=Inches(7))
+    caption3 = doc.add_paragraph(f"Figure 4 - Max. of noise level at 10 MHz - 2.9 GHz. Recorded at " f"{mobile_band_dt.strftime('%Y-%m-%d %H:%M')}.")
+    #caption3 = doc.add_paragraph(f"Figure 4 - Max. of noise level at 10 MHz - 2.9 GHz.")
+    caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Save to "results" folder -------------------
     report_name = f"solar_noise_{start_date}_{end_date}.docx"
