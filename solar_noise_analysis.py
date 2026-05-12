@@ -1,4 +1,5 @@
 import os
+import glob
 from pathlib import Path
 import json
 import numpy as np
@@ -12,8 +13,8 @@ import solar_flux_public_report as solar_flux_public_report
 
 plot_flg = True
 node = "physics"
-start_date = '2026-03-23'
-end_date = '2026-03-29'
+start_date = '2026-05-01'
+end_date = '2026-05-07'
 target_freq = 2.8e9
 
 if node.lower()=="physics":
@@ -49,8 +50,17 @@ for date in  dates:
     pwr_dbm_day_17h = []  # initialise alongside pwr_dbm_day = []
     pwr_dbm_day_20h = []
     pwr_dbm_day_23h = []
-    json_name = data_dir+"/"+date+"/"+"sweep-data.json"
-    
+
+    #json_name = os.path.join(data_dir, year, month, day, "sweep-data.json")
+    #json_name = data_dir+"/"+date+"/"+"sweep-data.json"
+    year, month, day = date.split("-")
+    dir_path = os.path.join(data_dir, year, month, day)
+    matches = glob.glob(os.path.join(dir_path, "sweep_continous_data*.json"))
+    if matches:
+        json_name = matches[0] 
+    else:
+        None
+
     if not os.path.exists(json_name):
         missing_dates.append(date)
         pwr_dbm_day.extend([float('nan')] * 1440)

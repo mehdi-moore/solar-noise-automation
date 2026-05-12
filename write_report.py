@@ -25,7 +25,7 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
 
     # ------------------- Fancy Title -------------------
     # "Spectral Flux Dynamics" provides a professional, scientific tone 
-    title = doc.add_heading("Spectral Flux Dynamics: Solar Noise Characterization Report", level=0)
+    title = doc.add_heading("Spectral Flux Dynamics: Solar Noise Characterisation Report", level=0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Project & Producer -------------------
