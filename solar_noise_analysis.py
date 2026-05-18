@@ -12,13 +12,12 @@ import solar_flux_public_report as solar_flux_public_report
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-node = "physics"
-start_date = '2026-05-01'
-end_date = '2026-05-07'
+start_date = '2026-05-08'
+end_date = '2026-05-17'
 target_freq = 2.8e9
 
-if node.lower()=="physics":
-    data_dir = "data2" #"data/Joiner-Physics-Building-Bristol"
+
+data_dir = "data2" #"data/Joiner-Physics-Building-Bristol"
 
 start = datetime.strptime(start_date, '%Y-%m-%d')
 end = datetime.strptime(end_date, '%Y-%m-%d')
@@ -55,7 +54,8 @@ for date in  dates:
     #json_name = data_dir+"/"+date+"/"+"sweep-data.json"
     year, month, day = date.split("-")
     dir_path = os.path.join(data_dir, year, month, day)
-    matches = glob.glob(os.path.join(dir_path, "sweep_continous_data*.json"))
+    #matches = glob.glob(os.path.join(dir_path, "sweep_continous_data*.json"))
+    matches = glob.glob(os.path.join(dir_path, "sweep_Joiner-Physics-Building-Bristol*.json"))
     if matches:
         json_name = matches[0] 
     else:
@@ -80,7 +80,8 @@ for date in  dates:
     else:
         with open(json_name, 'r') as f:
             content = f.read()
-        data = list([json.loads(line) for line in content.splitlines() if line.strip()])
+        full_data = list([json.loads(line) for line in content.splitlines() if line.strip()]) # full data include meta data as well as sweep data
+        data = full_data[0]['SweepData']
 
         prev_minute = 0
         for item in data:

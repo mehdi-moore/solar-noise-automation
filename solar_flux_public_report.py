@@ -1,4 +1,5 @@
 from bs4 import BeautifulSoup
+import math
 
 def get_canada_values(days_list):
 
@@ -21,6 +22,14 @@ def get_canada_values(days_list):
     for target_date in days_list:
         matches = [row for row in data if row[0] == target_date]
         matches = sorted(matches, key=lambda x: x[1])
+        if len(matches) == 0:
+            observed_flux_values.extend([math.nan, math.nan, math.nan])
+
+        if len(matches) == 1:
+            matches.append(matches[0])
+
+        if len(matches) == 2:
+            matches.append(matches[1])
         observed_flux_values.extend(float(row[4]) for row in matches)
 
     return observed_flux_values

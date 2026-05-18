@@ -98,7 +98,7 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
     doc.add_heading("One minute means", level=2)
 
     doc.add_picture(filename_pwr, width=Inches(7))
-    caption2 = doc.add_paragraph(f"Figure 2 - Mean power values at {freq/1e6} MHz GHz with 100 MHz frequency span. Recorded every minute.")
+    caption2 = doc.add_paragraph(f"Figure 2 - Mean power values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption2.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc.add_page_break()
