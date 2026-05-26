@@ -84,6 +84,12 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
         
         table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
 
+    max_pwr = max(peak_pwr_perday)
+    if max_pwr > -65:
+        max_pwr_idx = peak_pwr_perday.index(max_pwr)
+        doc.add_paragraph(f"Major solar activity was observed on {dates[max_pwr_idx]} .")
+    else:
+        doc.add_paragraph("No major solar activity was observed during the period.")
 
     # ------------------- Daily Mean section with image -------------------
     doc.add_page_break()

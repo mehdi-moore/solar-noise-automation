@@ -12,12 +12,12 @@ import solar_flux_public_report as solar_flux_public_report
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-start_date = '2026-05-08'
-end_date = '2026-05-17'
+start_date = '2026-05-19'
+end_date = '2026-05-24'
 target_freq = 2.8e9
 
 
-data_dir = "data2" #"data/Joiner-Physics-Building-Bristol"
+data_dir = "data"
 
 start = datetime.strptime(start_date, '%Y-%m-%d')
 end = datetime.strptime(end_date, '%Y-%m-%d')
@@ -50,18 +50,15 @@ for date in  dates:
     pwr_dbm_day_20h = []
     pwr_dbm_day_23h = []
 
-    #json_name = os.path.join(data_dir, year, month, day, "sweep-data.json")
-    #json_name = data_dir+"/"+date+"/"+"sweep-data.json"
     year, month, day = date.split("-")
     dir_path = os.path.join(data_dir, year, month, day)
-    #matches = glob.glob(os.path.join(dir_path, "sweep_continous_data*.json"))
     matches = glob.glob(os.path.join(dir_path, "sweep_Joiner-Physics-Building-Bristol*.json"))
     if matches:
         json_name = matches[0] 
     else:
-        None
+        json_name = None
 
-    if not os.path.exists(json_name):
+    if json_name is None or not os.path.exists(json_name):
         missing_dates.append(date)
         pwr_dbm_day.extend([float('nan')] * 1440)
         pwr_dbm.extend([float('nan')] * 1440)
@@ -79,9 +76,8 @@ for date in  dates:
         mean_pwr_perday_23h.append(float('nan'))
     else:
         with open(json_name, 'r') as f:
-            content = f.read()
-        full_data = list([json.loads(line) for line in content.splitlines() if line.strip()]) # full data include meta data as well as sweep data
-        data = full_data[0]['SweepData']
+            full_data = json.load(f)
+        data = full_data['SweepData']
 
         prev_minute = 0
         for item in data:
@@ -216,6 +212,27 @@ if plot_flg:
     plt.ylabel("Power (dBm)")
     plt.grid(True, linestyle='--', alpha=0.7)
     plt.plot(mobile_band_freq, mobile_band_sweep, color='blue', linewidth=1)
+    # overlay UK Mobile band allocations [start_hz, end_hz, label, color]
+    uk_mobile_bands = [
+        (694e6,   790e6,  "700",  "#FF6B6B"),
+        (791e6,   862e6,  "800",  "#FFB347"),
+        (880e6,   960e6,  "900",  "#FFD700"),
+        (1427e6, 1452e6,  "1.4G", "#90EE90"),
+        (1710e6, 1880e6,  "1.8G", "#87CEEB"),
+        (1920e6, 2170e6,  "2.1G", "#DDA0DD"),
+        (2300e6, 2400e6,  "2.3G", "#F08080"),
+        (2496e6, 2690e6,  "2.6G", "#98FB98"),
+    ]
+
+    ax = plt.gca()
+    y_min, y_max = ax.get_ylim()
+
+    for start, end, label, color in uk_mobile_bands:
+        plt.axvspan(start, end, alpha=0.25, color=color, zorder=0)
+        plt.text((start + end) / 2, y_max - (y_max - y_min) * 0.05,
+                label, ha='center', va='top', fontsize=8,
+                fontweight='bold', color='black')
+
     plt.tight_layout()
     plt.savefig(filename_mobile_band, dpi=300, bbox_inches='tight')  # adjust dpi/bbox as needed
     #plt.show()
