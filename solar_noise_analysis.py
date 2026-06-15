@@ -12,10 +12,9 @@ import solar_flux_public_report as solar_flux_public_report
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-start_date = '2026-05-19'
-end_date = '2026-05-24'
+start_date = '2026-06-08'
+end_date = '2026-06-14'
 target_freq = 2.8e9
-
 
 data_dir = "data"
 
@@ -237,4 +236,55 @@ if plot_flg:
     plt.savefig(filename_mobile_band, dpi=300, bbox_inches='tight')  # adjust dpi/bbox as needed
     #plt.show()
 
-write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise, filename_mobile_band, mobile_band_dt)
+
+# Your data: sunspot numbers for May 1 to May 26, 2026
+sunspot_May = [159, 143, 134, 130, 135, 104, 71, 75, 94, 90, 83, 59, 66, 52, 48, 58, 90, 87, 74, 72, 86, 105, 119, 117, 115, 150, 177, 158, 141, 181]
+sunspot_June = [116, 127,142,150,147,153,148, 149, 132, 114, 93, 78, 53, 66]
+
+
+
+sunspot_values = sunspot_June
+
+# Create date axis for May 1–26, 2026
+start_of_may = datetime(2026, 6, 2)
+dates_may = [start_of_may + timedelta(days=i) for i in range(len(sunspot_values))]
+filename_sunspot = f"results/plots/_sunspot_{base_plot_name}"
+def plot_sunspot_range(start_date_str, end_date_str):
+    """
+    Plots sunspot numbers for a given date range within May 1–26, 2026.
+    
+    Parameters:
+    start_date_str (str): Start date in 'YYYY-MM-DD' format (e.g., '2026-05-19')
+    end_date_str (str): End date in 'YYYY-MM-DD' format (e.g., '2026-05-24')
+    """
+    start = datetime.strptime(start_date_str, '%Y-%m-%d')
+    end = datetime.strptime(end_date_str, '%Y-%m-%d')
+    
+    # Find indices for the range
+    indices = [i for i, d in enumerate(dates_may) if start <= d <= end]
+    if not indices:
+        print("No dates found in the range. Please ensure dates are within May 1–26, 2026.")
+        return
+    
+    selected_dates = [dates_may[i] for i in indices]
+    selected_values = [sunspot_values[i] for i in indices]
+    
+    # Plot
+    plt.figure(figsize=(10, 5))
+    plt.plot(selected_dates, selected_values, marker='o', linestyle='-', linewidth=2, markersize=6)
+    plt.title(f'Sunspot Numbers from {start_date_str} to {end_date_str}')
+    plt.xlabel('Date')
+    plt.ylabel('Sunspot Number')
+    plt.grid(True, linestyle='--', alpha=0.7)
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.savefig(filename_sunspot, dpi=300, bbox_inches='tight')
+    #plt.show()
+    #cccc=0
+
+plot_sunspot_range(start_date, end_date)
+
+
+
+
+write_report.create_solar_noise_report(dates,target_freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada_18oclock, missing_dates, filename_solar_flux, filename_pwr,filename_noise, filename_mobile_band, filename_sunspot, mobile_band_dt)

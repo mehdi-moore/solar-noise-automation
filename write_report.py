@@ -11,7 +11,7 @@ from docx.shared import Pt
 
 
 
-def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise, filename_mobile_band, mobile_band_dt):
+def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_times, solar_flux_values_canada, missing_dates, filename_flux, filename_pwr, filename_noise, filename_mobile_band, filename_sunspot, mobile_band_dt):
     # Derive start and end dates from the input list
     start_date = min(dates)
     end_date = max(dates)
@@ -83,7 +83,6 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
             table.rows[row_idx].cells[2].text = f"{datetime.fromisoformat(peak_pwr_perday_times[row_idx-1]).strftime('%H:%M')}"
         
         table.rows[row_idx].cells[3].text = f"{solar_flux_values_canada[row_idx-1]}"
-
     max_pwr = max(peak_pwr_perday)
     if max_pwr > -65:
         max_pwr_idx = peak_pwr_perday.index(max_pwr)
@@ -93,10 +92,15 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
 
     # ------------------- Daily Mean section with image -------------------
     doc.add_page_break()
-    doc.add_heading("Daily Mean", level=2)
+    doc.add_picture(filename_sunspot, width=Inches(6.26))
+    caption1 = doc.add_paragraph(f"Figure 1 - Daily sunspot (values obtained from www.sidc.be/SILSO/DATA/EISN/EISN_current.csv)")
+    caption1.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
+    # ------------------- Daily Mean section with image -------------------
+    doc.add_page_break()
+    doc.add_heading("Daily Mean", level=2)
     doc.add_picture(filename_flux, width=Inches(6.26))
-    caption1 = doc.add_paragraph(f"Figure 1 - Daily mean solar flux: JOINER NSF power measurement (left y-axis) vs F10.7 index (right y-axis), both at {freq/1e6} MHz")
+    caption1 = doc.add_paragraph(f"Figure 2 - Daily mean solar flux: JOINER NSF power measurement (left y-axis) vs F10.7 index (right y-axis), both at {freq/1e6} MHz")
     caption1.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- One minute means section with two images -------------------
@@ -104,19 +108,19 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
     doc.add_heading("One minute means", level=2)
 
     doc.add_picture(filename_pwr, width=Inches(7))
-    caption2 = doc.add_paragraph(f"Figure 2 - Mean power values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
+    caption2 = doc.add_paragraph(f"Figure 3 - Mean power values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption2.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc.add_page_break()
     doc.add_picture(filename_noise, width=Inches(7))
-    caption3 = doc.add_paragraph(f"Figure 3 - Maximum/Minimum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
+    caption3 = doc.add_paragraph(f"Figure 4 - Maximum/Minimum noise floor values at {freq/1e6} MHz with 100 MHz frequency span. Recorded every minute.")
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Variation with frequency (heading only) -------------------
     doc.add_page_break()
     doc.add_heading("Variation with frequency", level=2)
     doc.add_picture(filename_mobile_band, width=Inches(7))
-    caption3 = doc.add_paragraph(f"Figure 4 - Max. of noise level at 10 MHz - 2.9 GHz. Recorded at " f"{mobile_band_dt.strftime('%Y-%m-%d %H:%M')}.")
+    caption3 = doc.add_paragraph(f"Figure 5 - Max. of noise level at 10 MHz - 2.9 GHz. Recorded at " f"{mobile_band_dt.strftime('%Y-%m-%d %H:%M')}.")
     #caption3 = doc.add_paragraph(f"Figure 4 - Max. of noise level at 10 MHz - 2.9 GHz.")
     caption3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 

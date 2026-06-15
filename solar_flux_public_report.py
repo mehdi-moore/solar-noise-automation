@@ -1,9 +1,27 @@
 from bs4 import BeautifulSoup
 import math
+import os
+import datetime
+import requests
+
+def save_html_file(html_path):
+    url = "https://spaceweather.gc.ca/forecast-prevision/solar-solaire/solarflux/sx-5-flux-en.php?year=2026"
+    response = requests.get(url)
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(response.text)
+    print("Page saved to solar_flux_2026.html")
 
 def get_canada_values(days_list):
+    html_path = "solar_flux_data/solar_flux_2026.html"
+    # Check if file needs regenerating
+    if os.path.exists(html_path):
+        modified_date = datetime.date.fromtimestamp(os.path.getmtime(html_path))
+        if modified_date < datetime.date.today():
+            save_html_file(html_path)
+    else:
+        save_html_file(html_path)
 
-    with open("solar_flux_data/solar_flux_2026.html", "r", encoding="utf-8") as f:
+    with open(html_path, "r", encoding="utf-8") as f:
         html = f.read()
     soup = BeautifulSoup(html, "html.parser")
     table = soup.find("table")
@@ -18,7 +36,6 @@ def get_canada_values(days_list):
             data.append(cols)
 
     observed_flux_values = []
-
     for target_date in days_list:
         matches = [row for row in data if row[0] == target_date]
         matches = sorted(matches, key=lambda x: x[1])
