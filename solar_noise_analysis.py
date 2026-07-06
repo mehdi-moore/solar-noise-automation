@@ -12,8 +12,8 @@ import solar_flux_public_report as solar_flux_public_report
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-start_date = '2026-06-08'
-end_date = '2026-06-14'
+start_date = '2026-06-15'
+end_date = '2026-06-21'
 target_freq = 2.8e9
 
 data_dir = "data"
@@ -239,7 +239,7 @@ if plot_flg:
 
 # Your data: sunspot numbers for May 1 to May 26, 2026
 sunspot_May = [159, 143, 134, 130, 135, 104, 71, 75, 94, 90, 83, 59, 66, 52, 48, 58, 90, 87, 74, 72, 86, 105, 119, 117, 115, 150, 177, 158, 141, 181]
-sunspot_June = [116, 127,142,150,147,153,148, 149, 132, 114, 93, 78, 53, 66]
+sunspot_June = [116, 127,142,150,147,153,148, 149, 132, 114, 93, 78, 53, 66, 76, 79, 61, 58, 67, 88, 68]
 
 
 
