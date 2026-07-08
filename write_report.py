@@ -93,7 +93,7 @@ def create_solar_noise_report(dates, freq, peak_pwr_perday, peak_pwr_perday_time
     # ------------------- Daily Mean section with image -------------------
     doc.add_page_break()
     doc.add_picture(filename_sunspot, width=Inches(6.26))
-    caption1 = doc.add_paragraph(f"Figure 1 - Daily sunspot (values obtained from www.sidc.be/SILSO/DATA/EISN/EISN_current.csv)")
+    caption1 = doc.add_paragraph(f"Figure 1 - Daily sunspot (values obtained from www.sidc.be)")
     caption1.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # ------------------- Daily Mean section with image -------------------
