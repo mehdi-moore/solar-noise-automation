@@ -1,11 +1,11 @@
 import os
 import glob
 from pathlib import Path
-import json
+import h5py
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import write_report as write_report
 import solar_flux_public_report as solar_flux_public_report
 from sunspot_data import get_sunspot_numbers
@@ -14,8 +14,8 @@ from sunspot_data import get_sunspot_numbers
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-start_date = '2026-06-22'
-end_date = '2026-06-25'
+start_date = '2026-06-02'
+end_date = '2026-06-03'
 target_freq = 2.8e9
 data_dir = "data"
 start = datetime.strptime(start_date, '%Y-%m-%d')
@@ -52,15 +52,15 @@ for date in  dates:
     year, month, day = date.split("-")
     dir_path = os.path.join(data_dir, year, month, day)
     matches = (
-        glob.glob(os.path.join(dir_path, "sweep_Joiner-Physics-Building-Bristol*.json")) +
-        glob.glob(os.path.join(dir_path, "sweep_Near_continous_data_jk_continous_data_Joiner-Physics-Building-Bristol*.json"))
+        glob.glob(os.path.join(dir_path, "sweep_Joiner-Physics-Building-Bristol*.h5")) +
+        glob.glob(os.path.join(dir_path, "sweep_Near_continous_data_jk_continous_data_Joiner-Physics-Building-Bristol*.h5"))
     )
     if matches:
-        json_name = matches[0] 
+        h5_name = matches[0] 
     else:
-        json_name = None
+        h5_name = None
 
-    if json_name is None or not os.path.exists(json_name):
+    if h5_name is None or not os.path.exists(h5_name):
         missing_dates.append(date)
         pwr_dbm_day.extend([float('nan')] * 1440)
         pwr_dbm.extend([float('nan')] * 1440)
@@ -77,44 +77,50 @@ for date in  dates:
         mean_pwr_perday_20h.append(float('nan'))
         mean_pwr_perday_23h.append(float('nan'))
     else:
-        with open(json_name, 'r') as f:
-            full_data = json.load(f)
-        data = full_data['SweepData']
+        with h5py.File(h5_name, 'r') as h5f:
+            timestamps    = h5f["sweep_metadata/timestamps"][:]
+            start_freqs   = h5f["receiver_configuration/start_frequency"][:]
+            end_freqs     = h5f["receiver_configuration/end_frequency"][:]
+            power_matrix  = h5f["traces/power_matrix"][:]
+            max_nf_matrix = h5f["traces/max_noise_floor"][:]
+            min_nf_matrix = h5f["traces/min_noise_floor"][:]
 
         prev_minute = 0
-        for item in data:
-            ts = item['timestamp']
-            dt = datetime.fromisoformat(ts)
+        for i in range(len(timestamps)):
+            dt = datetime.fromtimestamp(float(timestamps[i]), tz=timezone.utc)
             current_minute = (dt.hour, dt.minute)
             if current_minute == prev_minute:  #process one capture per min (if there is more than one capture per min)
                 continue
             prev_minute = current_minute
             formatted_dt = dt.strftime('%Y-%m-%d %H:%M:%S.%f')  # matches old '_repr' without ' UTC' suffix
-            start_freq = item['start_frequency']
-            end_freq = item['end_frequency']
-            n_freq_bins = len(item['values'])
+            start_freq = start_freqs[i]
+            end_freq = end_freqs[i]
+            values = power_matrix[i]
+            max_nf_row = max_nf_matrix[i]
+            min_nf_row = min_nf_matrix[i]
+            n_freq_bins = len(values)
             freq_list = np.linspace(start_freq, end_freq, n_freq_bins) # Create the frequency scale and find the closest index
             idx_target_frq = np.argmin(np.abs(freq_list - target_freq))
-            pwr_dbm_day.append(item['values'][idx_target_frq])
+            pwr_dbm_day.append(values[idx_target_frq])
             pwr_dbm_day_times.append(formatted_dt)
-            pwr_dbm.append(item['values'][idx_target_frq])
-            max_noise_floor.append(item['max_noise_floor'][idx_target_frq])
-            min_noise_floor.append(item['min_noise_floor'][idx_target_frq])
+            pwr_dbm.append(values[idx_target_frq])
+            max_noise_floor.append(max_nf_row[idx_target_frq])
+            min_noise_floor.append(min_nf_row[idx_target_frq])
             time_labels.append(formatted_dt)
             if max_noise_floor[-1] > peak_noise_pwr_period:
                 peak_noise_pwr_period = max_noise_floor[-1]
                 idx_10MHz   = np.argmin(np.abs(freq_list - 10e6))
                 idx_2900MHz = np.argmin(np.abs(freq_list - 2.9e9))
-                mobile_band_sweep = item['max_noise_floor'][idx_10MHz:idx_2900MHz]
+                mobile_band_sweep = max_nf_row[idx_10MHz:idx_2900MHz]
                 mobile_band_freq  = freq_list[idx_10MHz:idx_2900MHz]
                 mobile_band_dt    = dt
 
             if dt.hour == 17:
-                pwr_dbm_day_17h.append(item['values'][idx_target_frq])
+                pwr_dbm_day_17h.append(values[idx_target_frq])
             if dt.hour == 20:
-                pwr_dbm_day_20h.append(item['values'][idx_target_frq])
+                pwr_dbm_day_20h.append(values[idx_target_frq])
             if dt.hour == 23:
-                pwr_dbm_day_23h.append(item['values'][idx_target_frq])
+                pwr_dbm_day_23h.append(values[idx_target_frq])
         mean_pwr_perday.append(np.mean(pwr_dbm_day))
         peak_idx = np.argmax(pwr_dbm_day)
         peak_pwr_perday.append(pwr_dbm_day[peak_idx])
