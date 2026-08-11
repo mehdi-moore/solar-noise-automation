@@ -14,8 +14,8 @@ from sunspot_data import get_sunspot_numbers
 # this code assumes data are collected on 1 min intervals, i.e., every day we collect 24x60(=1440) points of data
 
 plot_flg = True
-start_date = '2026-06-02'
-end_date = '2026-06-03'
+start_date = '2026-07-31'
+end_date = '2026-08-02'
 target_freq = 2.8e9
 data_dir = "data"
 start = datetime.strptime(start_date, '%Y-%m-%d')
@@ -52,6 +52,7 @@ for date in  dates:
     year, month, day = date.split("-")
     dir_path = os.path.join(data_dir, year, month, day)
     matches = (
+        glob.glob(os.path.join(dir_path, "sweep_Default_sweep_mission_continuous_data*"))+
         glob.glob(os.path.join(dir_path, "sweep_Joiner-Physics-Building-Bristol*.h5")) +
         glob.glob(os.path.join(dir_path, "sweep_Near_continous_data_jk_continous_data_Joiner-Physics-Building-Bristol*.h5"))
     )
@@ -78,16 +79,17 @@ for date in  dates:
         mean_pwr_perday_23h.append(float('nan'))
     else:
         with h5py.File(h5_name, 'r') as h5f:
-            timestamps    = h5f["sweep_metadata/timestamps"][:]
-            start_freqs   = h5f["receiver_configuration/start_frequency"][:]
-            end_freqs     = h5f["receiver_configuration/end_frequency"][:]
-            power_matrix  = h5f["traces/power_matrix"][:]
-            max_nf_matrix = h5f["traces/max_noise_floor"][:]
-            min_nf_matrix = h5f["traces/min_noise_floor"][:]
+            timestamps    = h5f["columns/timestamp"][:]
+            start_freqs   = h5f["columns/start_frequency"][:]
+            end_freqs     = h5f["columns/end_frequency"][:]
+            power_matrix  = h5f["arrays/values"][:]
+            max_nf_matrix = h5f["arrays/max_noise_floor"][:]
+            min_nf_matrix = h5f["arrays/min_noise_floor"][:]
 
         prev_minute = 0
         for i in range(len(timestamps)):
-            dt = datetime.fromtimestamp(float(timestamps[i]), tz=timezone.utc)
+            dt = datetime.fromisoformat(timestamps[i].decode("utf-8"))
+            #dt = datetime.fromtimestamp(float(timestamps[i]), tz=timezone.utc)
             current_minute = (dt.hour, dt.minute)
             if current_minute == prev_minute:  #process one capture per min (if there is more than one capture per min)
                 continue
