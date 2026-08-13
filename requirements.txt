@@ -2,7 +2,6 @@ streamlit
 h5py
 numpy
 matplotlib
-python-docx
 beautifulsoup4
 pandas
 requests

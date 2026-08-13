@@ -28,14 +28,12 @@ python3 -m streamlit run app.py
 3. Optionally leave "Fetch solar flux and sunspot numbers" checked — this calls
    out to `spaceweather.gc.ca` and `sidc.be` and requires internet access from
    wherever the app is running. Uncheck it to run fully offline (you'll still
-   get the power/noise/mobile-band plots, just not the flux comparison, sunspot
-   chart, or Word report, since those need the external data).
-4. Click **Run analysis**. Plots render inline in the same order as the Word
-   report (Sunspot numbers → Daily mean flux comparison → Power levels →
-   Noise floors → UK mobile spectrum allocation), each with the original
-   report's figure caption underneath. A "Generate Word report" button
-   appears once all data is available, producing the same `.docx` report as
-   the original `write_report.py`.
+   get the power/noise/mobile-band plots, just not the flux comparison or
+   sunspot chart, since those need the external data).
+4. Click **Run analysis**. Plots render inline in the same order as the
+   original report script (Sunspot numbers → Daily mean flux comparison →
+   Power levels → Noise floors → UK mobile spectrum allocation), each with
+   the original figure caption underneath.
 
 ## Files
 
@@ -48,7 +46,7 @@ python3 -m streamlit run app.py
 - `plots.py` — matplotlib figure builders (same plots as the original
   script, scaled to 70% of the original figure size with proportionally
   scaled fonts)
-- `write_report.py`, `sunspot_data.py` — unchanged from the original repo
+- `sunspot_data.py` — unchanged from the original repo
 - `solar_flux_public_report.py` — unchanged except for one fix: it now
   creates its `solar_flux_data/` cache folder if missing, instead of
   assuming it already exists (which only held in the original repo's
