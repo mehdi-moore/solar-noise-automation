@@ -15,7 +15,17 @@ import solar_flux_public_report
 from sunspot_data import get_sunspot_numbers
 import write_report
 
-BASE_DIR = r"\\10.255.252.27\SpectrumData\Data\Mission-Manager-Server\Default_sweep_mission\continuous_data"
+# Same root the Spectrum Monitoring Data Browser (spectrum-utilities repo)
+# reads from. Defaults to the Windows UNC path for running on a Windows
+# machine; on the Linux deployment server this must be overridden via
+# SPECTRUM_BASE_DATA_DIR to the local mount point (e.g.
+# /mnt/Storageserver/Data/Mission-Manager-Server/Default_sweep_mission/continuous_data)
+# - reusing that env var name means it can share whatever value is already
+# set for the Monitoring Browser's service on that server.
+BASE_DIR = os.environ.get(
+    "SPECTRUM_BASE_DATA_DIR",
+    r"\\10.255.252.27\SpectrumData\Data\Mission-Manager-Server\Default_sweep_mission\continuous_data",
+)
 SITE_FOLDERS = [
     "Belfast-Computer-Science-Building",
     "Bristol-Bristol-Digital-Futures-Institute",

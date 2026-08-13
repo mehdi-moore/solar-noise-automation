@@ -1,0 +1,20 @@
+[Unit]
+Description=JOINER Solar Noise Automation (Streamlit app)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=simon
+WorkingDirectory=/home/simon/SpectrumUtils/solar-noise
+# Set this if the Monitoring Browser's SPECTRUM_BASE_DATA_DIR (or an
+# equivalent local mount) isn't already exported for this user - see
+# DEPLOYMENT.md.
+# Environment="SPECTRUM_BASE_DATA_DIR=/mnt/Storageserver/Data/Mission-Manager-Server/Default_sweep_mission/continuous_data"
+ExecStart=/home/simon/SpectrumUtils/solar-noise/.venv/bin/python3 -m streamlit run app.py --server.address=0.0.0.0 --server.port=8503
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
